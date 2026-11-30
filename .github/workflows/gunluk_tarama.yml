@@ -1,0 +1,38 @@
+name: Resmi Gazete ve OSYM Tarama
+
+on:
+  schedule:
+    - cron: '0 7,14 * * *'  # Her gün Türkiye saatiyle 10:00 ve 17:00
+  workflow_dispatch:        # İstediğin an elle tetiklemek için
+
+permissions:
+  contents: write
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Kütüphaneleri yükle
+        run: pip install requests beautifulsoup4
+
+      - name: Botu çalıştır
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python bot.py
+
+      - name: Hafıza dosyasını güncelle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add rg_bot_durum.json
+          git diff --staged --quiet || git commit -m "Durum güncellendi"
+          git push
